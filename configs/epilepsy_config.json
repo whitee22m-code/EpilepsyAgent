@@ -1,0 +1,114 @@
+{
+  "project": "EpilepsyAgent",
+  "clinical_use": false,
+  "dataset": {
+    "name": "chbmit",
+    "root": "data/chbmit",
+    "manifest_path": "artifacts/chbmit_case_manifest.json",
+    "window_index_path": "artifacts/chbmit_case_windows.json",
+    "grouping_key": "case_id",
+    "annotation_policy": "summary_and_wfdb_cross_check",
+    "excluded_files": [
+      "chb12/chb12_27.edf",
+      "chb12/chb12_28.edf",
+      "chb12/chb12_29.edf"
+    ]
+  },
+  "channels": {
+    "strategy": "common_18_bipolar",
+    "names": [
+      "FP1-F7",
+      "F7-T7",
+      "T7-P7",
+      "P7-O1",
+      "FP1-F3",
+      "F3-C3",
+      "C3-P3",
+      "P3-O1",
+      "FP2-F4",
+      "F4-C4",
+      "C4-P4",
+      "P4-O2",
+      "FP2-F8",
+      "F8-T8",
+      "T8-P8",
+      "P8-O2",
+      "FZ-CZ",
+      "CZ-PZ"
+    ]
+  },
+  "protocol": {
+    "mode": "case_specific_chronological",
+    "sop_seconds": 1800,
+    "sph_seconds": 300,
+    "window_seconds": 30,
+    "stride_seconds": 30,
+    "interictal_guard_seconds": 7200,
+    "postictal_guard_seconds": 7200,
+    "cluster_gap_seconds": 7200,
+    "split_order": ["train", "validation", "test"],
+    "test_policy": "final_seizure_cluster_only",
+    "validation_policy": "penultimate_seizure_cluster_only",
+    "test_labels_used_for_training": false,
+    "test_labels_used_for_checkpoint_selection": false
+  },
+  "preprocessing": {
+    "sampling_rate_hz": 256,
+    "bandpass_hz": [0.5, 45.0],
+    "notch_hz": null,
+    "normalization": "train_only_channel_robust_zscore",
+    "offline_zero_phase_filter": true
+  },
+  "model": {
+    "name": "heterogeneous_soft_moe",
+    "experts": [
+      "slimseiz_mamba",
+      "ta_sts",
+      "parallel_cnn",
+      "stft_prediction_cnn",
+      "connectivity"
+    ],
+    "num_classes": 2,
+    "labels": ["interictal", "preictal"],
+    "embedding_dim": 64,
+    "router_hidden_dim": 64,
+    "router_temperature": 1.0,
+    "top_k": null
+  },
+  "training": {
+    "seed": 42,
+    "batch_size": 16,
+    "epochs": 50,
+    "patience": 10,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "num_workers": 8,
+    "pin_memory": true,
+    "preload_in_memory": true,
+    "preload_workers": 8,
+    "selection_metric": "validation_auprc",
+    "progress": true,
+    "device": "cuda"
+  },
+  "inference": {
+    "checkpoint": "",
+    "device": "cpu",
+    "output_dir": "outputs/agent"
+  },
+  "tools": {
+    "enabled": [
+      "predictSeizure",
+      "localizeEpileptogenicZone",
+      "classifySeizureType",
+      "estimateSeizureSeverity"
+    ],
+    "ess_status": "interface_only"
+  },
+  "llm": {
+    "provider": "openai_compatible",
+    "model": "",
+    "base_url": "",
+    "api_key_env": "OPENAI_API_KEY",
+    "max_tool_steps": 6
+  }
+}

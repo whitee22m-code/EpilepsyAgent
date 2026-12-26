@@ -55,7 +55,11 @@ def binary_window_metrics(
         false_positive = 1 + distinct_ends - true_positive
         tpr = np.r_[0.0, true_positive / positives]
         fpr = np.r_[0.0, false_positive / negatives]
-        auroc = float(np.trapz(tpr, fpr))
+        # NumPy 2.4 removed trapz; NumPy 1.26 does not have trapezoid.
+        if hasattr(np, "trapezoid"):
+            auroc = float(np.trapezoid(tpr, fpr))
+        else:
+            auroc = float(np.trapz(tpr, fpr))
         recall = true_positive / positives
         precision_curve = true_positive / (true_positive + false_positive)
         auprc = float(np.sum(np.diff(np.r_[0.0, recall]) * precision_curve))

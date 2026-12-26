@@ -102,13 +102,27 @@ class MetricTests(unittest.TestCase):
         self.assertAlmostEqual(metrics["sensitivity"], 1.0)
         self.assertAlmostEqual(metrics["specificity"], 0.5)
         self.assertAlmostEqual(metrics["f1"], 0.8)
-        self.assertGreater(metrics["auroc"], 0.5)
+        self.assertAlmostEqual(metrics["auroc"], 0.75)
         self.assertGreater(metrics["auprc"], 0.5)
 
+    def test_auroc_ranking_and_ties(self) -> None:
+        labels = [0, 0, 1, 1]
+        cases = [
+            ([0.1, 0.2, 0.8, 0.9], 1.0),
+            ([0.8, 0.9, 0.1, 0.2], 0.0),
+            ([0.5, 0.5, 0.5, 0.5], 0.5),
+            ([0.1, 0.5, 0.5, 0.9], 0.875),
+        ]
+        for scores, expected in cases:
+            with self.subTest(scores=scores):
+                self.assertAlmostEqual(binary_window_metrics(labels, scores)["auroc"], expected)
+
     def test_single_class_ranking_metrics_are_undefined(self) -> None:
-        metrics = binary_window_metrics([1, 1], [0.2, 0.9])
-        self.assertTrue(math.isnan(metrics["auroc"]))
-        self.assertTrue(math.isnan(metrics["auprc"]))
+        for labels in ([1, 1], [0, 0]):
+            with self.subTest(labels=labels):
+                metrics = binary_window_metrics(labels, [0.2, 0.9])
+                self.assertTrue(math.isnan(metrics["auroc"]))
+                self.assertTrue(math.isnan(metrics["auprc"]))
 
     def test_event_alarm_refractory_and_warning_metrics(self) -> None:
         policy = AlarmPolicy(threshold=0.5, sph_seconds=300, sop_seconds=1800)
